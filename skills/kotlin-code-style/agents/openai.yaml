@@ -1,0 +1,4 @@
+interface:
+  display_name: "Kotlin 编写与检查规范"
+  short_description: "按 Kotlin 官方与项目风格编写代码，用编辑器和 lint 检查改动"
+  default_prompt: "使用 $kotlin-code-style 按当前模块的约定编写或审查 Kotlin 代码，处理编辑器提示并运行适用检查。"
