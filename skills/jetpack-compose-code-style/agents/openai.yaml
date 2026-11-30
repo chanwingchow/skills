@@ -1,0 +1,4 @@
+interface:
+  display_name: "Jetpack Compose 编写规范"
+  short_description: "按 Android 官方规范编写与审查 Compose，并验证格式、编译和 lint"
+  default_prompt: "使用 $jetpack-compose-code-style 编写或审查这个 Compose 组件，并运行项目已有的格式和 lint 检查。"

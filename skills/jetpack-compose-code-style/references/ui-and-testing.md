@@ -1,0 +1,26 @@
+# 界面实现与行为验证
+
+## 布局、适配和列表
+
+- 优先用现有布局（如 Row、Column、Box）和合适的作用域修饰符。Modifier 按顺序包装后续行为，`clickable().padding(…)` 会使这段内边距也能响应点击，交换顺序会改变点击区。`weight` 或 `align` 等父布局数据应附到该父布局的直接子项。复用修饰链时确认作用域和输入一致。[Modifier 的顺序与作用域](https://developer.android.com/develop/ui/compose/modifiers)
+- 自定义布局先依据父约束测量子项，再决定自身尺寸与放置位置。同一普通测量过程不能反复实际测量同一子项；需要预先查询尺寸时看 intrinsic measurement。支持 RTL 时按 start/end 布局，自定义放置通常使用 `placeRelative`。[自定义布局](https://developer.android.com/develop/ui/compose/layouts/custom) · [固有尺寸](https://developer.android.com/develop/ui/compose/layouts/intrinsic-measurements)
+- 整体布局依据可用窗口空间及折叠特征决策，局部组件依据父约束排布。让输入和选择在窄宽布局间切换时连续。Material 3 的 `Scaffold` 内容应消费传入的 `innerPadding`；LazyColumn 可将其用于 `contentPadding` 并加 `Modifier.consumeWindowInsets(innerPadding)`。检查谁已负责系统栏与 IME，避免同一层空间多加一次。验收覆盖窗口缩放、分屏、字体缩放及键盘操作。[自适应实践](https://developer.android.com/develop/adaptive-apps/guides/adaptive-dos-and-donts) · [窗口大小类别](https://developer.android.com/develop/adaptive-apps/guides/use-window-size-classes) · [Material 3 系统栏间距](https://developer.android.com/develop/ui/compose/system/material-insets)
+- 长集合按需要使用惰性容器。可能插入、删除或重排时给 item 稳定、唯一的业务 key；Android 上需要支持 Bundle 保存，以便项内可保存的状态正确恢复。混合布局可提供 `contentType` 以复用同类结构。异步图片或内容应有合理初始尺寸，避免零高度使整表同时进入组合。同轴滚动嵌套时让内层获得有限约束，通常可合成一个 lazy 容器。[Lazy lists and grids](https://developer.android.com/develop/ui/compose/lists)
+
+## 输入、主题、绘制与导航
+
+- 选择能表达行为的最高层输入 API。按钮、开关等已有组件自带角色和多种输入支持；自定义组合通常用 `clickable`、`selectable` 或 `toggleable`。需要原始手势才降到 `pointerInput`，检查等价无障碍动作、键盘、焦点、取消和触摸反馈。请求焦点由事件或有明确生命周期的 effect 驱动。[手势抽象层](https://developer.android.com/develop/ui/compose/touch-input/pointer-input/understand-gestures) · [请求焦点](https://developer.android.com/develop/ui/compose/touch-input/focus/request-focus)
+- 新建文本输入优先选当前库支持的状态式 API。让 `TextFieldState` 管理文本和选区，`InputTransformation` 对用户输入的 buffer 做过滤，`OutputTransformation` 只改变显示。处理旧代码时核对具体包和重载；Compose 1.13 对 Foundation 与 Material 2 文本输入的废弃标注和 Material 3 1.5.0 不完全相同。普通受控组件仍可用值与变化回调。[配置文本输入](https://developer.android.com/develop/ui/compose/text/user-input) · [1.13 发布说明](https://developer.android.com/blog/posts/jetpack-compose-november-2026-release)
+- 从当前项目的设计系统取得颜色、字号和形状，在 Material 3 中使用 `MaterialTheme.colorScheme`、`typography`、`shapes`。沿用模块使用的 Material 层和主题。用户可见文案、操作描述和复数走本地化资源；`pluralStringResource` 中选择复数的数量与字符串格式化参数各有作用。[Material 3](https://developer.android.com/develop/ui/compose/designsystems/material3) · [主题结构](https://developer.android.com/develop/ui/compose/designsystems/anatomy) · [Compose 资源](https://developer.android.com/develop/ui/compose/resources)
+- 单值跟随目标的动画可选 `animate*AsState`，多个属性随同一状态变化可用 transition，显示与消失可用 `AnimatedVisibility`。只将透明度改到零的节点仍可能占位并暴露语义，要按交互需求决定何时移出组合。绘制背景可用 `drawBehind`；`drawWithContent` 中显式决定何时调用 `drawContent()`。需要缓存随尺寸或状态变化的绘制对象时才选 `drawWithCache`。图片按实际显示尺寸解码，避免在组合路径处理过大的位图。[动画 API](https://developer.android.com/develop/ui/compose/animation/value-based) · [可见性过渡](https://developer.android.com/develop/ui/compose/animation/composables-modifiers) · [绘制修饰符](https://developer.android.com/develop/ui/compose/graphics/draw/modifiers) · [位图优化](https://developer.android.com/develop/ui/compose/graphics/images/optimization)
+- 导航边界负责执行跳转，给页面内容传领域回调，例如 `onOpenAccount(id)`，便于独立预览和测试。目的地之间传 ID 等最少数据，再从其所有者获取详情。在 Views 混用场景，`AndroidView(factory)` 创建 View，`update` 同步当前状态；支持惰性列表复用时正确清理 `onReset`、释放 `onRelease`。Fragment 中的 `ComposeView` 选择匹配 View 生命周期的释放策略；同一布局多个 `ComposeView` 各有唯一 ID 以恢复状态。[导航测试](https://developer.android.com/guide/navigation/testing/compose) · [目的地参数](https://developer.android.com/guide/navigation/use-graph/pass-data) · [Views in Compose](https://developer.android.com/develop/ui/compose/migrate/interoperability-apis/views-in-compose) · [Compose in Views](https://developer.android.com/develop/ui/compose/migrate/interoperability-apis/compose-in-views)
+
+## 语义、预览与测试
+
+| 改动 | 怎样验收 |
+| --- | --- |
+| 新增图标、图片或开关行 | 有独立信息或动作用本地化描述；纯装饰、同一目标中已有完整文字说明时可用 `contentDescription = null`。交互目标至少 48 × 48 dp，图形可更小；相邻小目标应留出真实可点击空间。整行开关可由父行 `toggleable`，内部 Switch 仅显示状态。检查读屏只宣布一次当前状态，整行可操作。[无障碍默认值](https://developer.android.com/develop/ui/compose/accessibility/api-defaults) |
+| 自定义手势或复杂行 | 对齐标准组件的 role、操作与状态，复杂手势提供可发现的等价操作。按用户感知合并语义，保留独立按钮。使用 `clearAndSetSemantics` 前确认替换后仍有正确角色、状态和操作，它也影响自动填充和测试。用 TalkBack、键盘或 Switch Access 走一遍主要操作。[语义](https://developer.android.com/develop/ui/compose/accessibility/semantics) · [合并与清除](https://developer.android.com/develop/ui/compose/accessibility/merging-clearing) |
+| UI 布局或状态分支 | 用主题包装可注入示例数据的内容组件，为必要的空、加载、错误和正常状态建预览。按改动覆盖暗色、大字体、语言和窄宽窗口。Preview 的网络、文件和部分系统服务受限，真实集成在设备上验证。项目已有截图测试时可用于视觉回归。[Preview 与 multipreview](https://developer.android.com/develop/ui/compose/tooling/previews) |
+| 交互和副作用 | 测试用语义定位用户能识别的节点，执行动作，并断言状态或回调。默认检索合并树；必要时打印树，对确有意义的内部节点用 `useUnmergedTree = true`。Compose 能同步自身的待处理工作，外部异步操作可用 `waitUntil` 或 idling resource，时间相关动画可控制 `mainClock`。[测试 API](https://developer.android.com/develop/ui/compose/testing/apis) · [测试同步与时钟](https://developer.android.com/develop/ui/compose/testing/synchronization) |
+| 恢复或无障碍回归 | 例如输入文字后重建，验证文本和选择是否符合产品要求。`StateRestorationTester` 适合局部验证可保存的数据，宿主生命周期行为再做实际重建验证。已有 Compose 无障碍自动检查时，可按支持的设备、测试依赖与 test rule 运行，再用辅助技术确认实际体验。[保存与恢复测试](https://developer.android.com/develop/ui/compose/state-saving) · [无障碍测试](https://developer.android.com/develop/ui/compose/accessibility/testing) |
